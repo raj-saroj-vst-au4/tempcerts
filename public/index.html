@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificate generator</title>
+  <meta name="description" content="Upload a certificate template, fill in a spreadsheet and download every certificate in one zip.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%239e2b25'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%23fff' stroke-width='1.5'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=Libre+Caslon+Display&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/app.css">
+</head>
+<body class="min-h-screen">
+  <main class="mx-auto max-w-[920px] px-5 pb-24 pt-10 sm:px-8 sm:pt-16">
+
+    <header class="flex flex-col gap-6 sm:flex-row sm:items-center sm:gap-10">
+      <svg id="rosette" class="rosette h-36 w-36 shrink-0 text-guilloche sm:h-44 sm:w-44" viewBox="-100 -100 200 200" aria-hidden="true"></svg>
+      <div>
+        <h1 class="font-display text-[2.6rem] leading-[1.05] tracking-tight text-ink sm:text-[3.4rem]">Certificate generator</h1>
+        <p class="mt-4 max-w-[58ch] text-[1.05rem] leading-relaxed text-ink-soft">
+          Upload a certificate template, fill in the spreadsheet it gives you, and download every certificate in one zip.
+          Everything runs in this browser. Your template and names are never uploaded anywhere,
+          and your work is kept here for 15 minutes so a page refresh doesn’t lose it.
+        </p>
+      </div>
+    </header>
+
+    <div id="restore-banner" class="note note-ok mt-10 hidden flex-wrap items-center justify-between gap-x-4 gap-y-2" role="status">
+      <span id="restore-text"></span>
+      <button type="button" class="btn btn-line shrink-0 !px-3 !py-1.5 !text-sm" id="btn-start-over">Start over</button>
+    </div>
+
+    <ol class="relative mt-14 space-y-12 before:absolute before:bottom-6 before:left-[1.45rem] before:top-6 before:w-px before:bg-rule sm:mt-16">
+
+      <!-- Step I: template -->
+      <li class="step relative grid grid-cols-[3rem_1fr] gap-x-5 sm:gap-x-8" id="step-template">
+        <div class="numeral relative z-10 flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif text-lg text-ink">I</div>
+        <section class="step-body min-w-0" aria-labelledby="h-template">
+          <h2 id="h-template" class="font-serif text-2xl leading-tight">Upload your template</h2>
+          <p class="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">
+            Design the certificate in Word or PowerPoint and type each value that changes as a placeholder in double braces,
+            like <code class="font-serif text-ink">{{Name}}</code> or <code class="font-serif text-ink">{{Course}}</code>.
+            Or upload a PDF or an image (.png, .jpg) of the certificate and place the fields on it with the mouse.
+          </p>
+
+          <label class="dropzone mt-5" id="drop-template">
+            <input type="file" id="file-template" class="sr-only" accept=".docx,.pptx,.pdf,.png,.jpg,.jpeg,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.presentationml.presentation,application/pdf,image/png,image/jpeg">
+            <span class="dz-empty">
+              <span class="block font-semibold text-ink">Choose a template or drop it here</span>
+              <span class="mt-1 block text-sm text-ink-soft">.docx, .pptx, .pdf, .png or .jpg</span>
+            </span>
+            <span class="dz-file hidden w-full text-left"></span>
+          </label>
+
+          <p class="mt-3 text-sm text-ink-soft">
+            No template yet? Start from a sample:
+            <a class="underline decoration-guilloche underline-offset-4 hover:decoration-ink" href="samples/sample-certificate.docx" download>Word</a>,
+            <a class="underline decoration-guilloche underline-offset-4 hover:decoration-ink" href="samples/sample-certificate.pptx" download>PowerPoint</a> or
+            <a class="underline decoration-guilloche underline-offset-4 hover:decoration-ink" href="samples/sample-certificate-fillable.pdf" download>fillable PDF</a>.
+          </p>
+
+          <div id="template-result" class="mt-5 hidden" aria-live="polite"></div>
+
+          <div id="pdf-font" class="mt-5 hidden">
+            <label for="file-font" class="block text-sm font-semibold">Font for the filled-in text <span class="font-normal text-ink-soft">(optional)</span></label>
+            <input type="file" id="file-font" accept=".ttf,.otf" class="mt-2 block w-full text-sm text-ink-soft file:mr-3 file:rounded-md file:border file:border-ink/30 file:bg-surface file:px-3 file:py-1.5 file:font-semibold file:text-ink hover:file:border-ink">
+            <p class="mt-1.5 max-w-[62ch] text-xs leading-relaxed text-ink-soft" id="font-hint">Without one, values use the font set on each PDF field (Times, Helvetica or Courier), which can’t show some accented letters or Indian scripts. Upload a .ttf or .otf that can.</p>
+          </div>
+
+          <!-- Preview and pilot test -->
+          <div id="preview-panel" class="mt-8 hidden">
+            <div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+              <div>
+                <h3 class="font-serif text-xl leading-tight">Preview and test</h3>
+                <p class="mt-1 max-w-[56ch] text-sm leading-relaxed text-ink-soft">Type a few pilot values to see a finished certificate before preparing the spreadsheet.</p>
+              </div>
+              <div class="seg" role="group" aria-label="Preview shows">
+                <button type="button" class="seg-btn" data-mode="template" aria-pressed="true">Template</button>
+                <button type="button" class="seg-btn" data-mode="test" aria-pressed="false">With test values</button>
+              </div>
+            </div>
+
+            <form id="test-form" class="mt-4 rounded-md border border-rule bg-surface p-5" autocomplete="off" novalidate>
+              <div id="test-fields" class="grid gap-x-5 gap-y-4 sm:grid-cols-2"></div>
+              <div class="mt-5 flex flex-wrap items-center gap-3 border-t border-rule pt-4">
+                <button type="button" class="btn btn-line" id="btn-test-example">Fill with example values</button>
+                <button type="button" class="btn btn-line" id="btn-test-clear">Clear</button>
+                <button type="button" class="btn btn-ink sm:ml-auto" id="btn-test-download">Download test certificate</button>
+              </div>
+            </form>
+
+            <div class="mt-5">
+              <div class="flex items-baseline justify-between gap-4 text-sm">
+                <span id="preview-caption" class="font-semibold"></span>
+                <span id="preview-status" class="text-ink-soft" aria-live="polite"></span>
+              </div>
+
+              <!-- Template editor: add placeholders with the mouse -->
+              <div id="editor-bar" class="mt-2 hidden rounded-md border border-rule bg-surface px-4 py-3 text-sm">
+                <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+                  <p id="editor-hint" class="min-w-0 flex-1 leading-relaxed text-ink-soft"></p>
+                  <div class="flex flex-wrap gap-2">
+                    <button type="button" class="btn btn-line !px-3 !py-1.5 !text-sm" id="btn-undo" disabled>Undo</button>
+                    <button type="button" class="btn btn-line hidden !px-3 !py-1.5 !text-sm" id="btn-download-template">Download edited template</button>
+                  </div>
+                </div>
+                <div id="field-settings" class="mt-3 hidden grid-cols-2 items-end gap-3 border-t border-rule pt-3 sm:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_5rem_3.5rem_auto]">
+                  <label class="col-span-2 sm:col-span-1"><span class="field-label">Field name</span><input id="fs-name" class="field-input !py-1.5" type="text" list="common-names" autocomplete="off"></label>
+                  <label><span class="field-label">Font</span>
+                    <select id="fs-font" class="field-input !py-1.5 !font-sans">
+                      <option value="serif">Serif</option>
+                      <option value="serif-bold">Serif bold</option>
+                      <option value="serif-italic">Serif italic</option>
+                      <option value="sans">Sans</option>
+                      <option value="sans-bold">Sans bold</option>
+                    </select>
+                  </label>
+                  <label><span class="field-label">Size</span><input id="fs-size" class="field-input !py-1.5 !font-sans" type="number" min="0" max="300" step="0.5" title="0 fits the text to the box"></label>
+                  <label><span class="field-label">Color</span><input id="fs-color" class="mt-1.5 h-[38px] w-full cursor-pointer rounded-md border border-rule bg-surface p-1" type="color"></label>
+                  <button type="button" class="btn btn-line col-span-2 !py-1.5 !text-sm text-seal sm:col-span-1" id="fs-delete">Delete field</button>
+                </div>
+              </div>
+
+              <div class="relative" id="stage-wrap">
+                <div id="preview-stage" class="preview-stage mt-2" aria-label="Certificate preview"></div>
+                <form id="ph-popover" class="ph-popover hidden" role="dialog" aria-labelledby="ph-popover-title" autocomplete="off">
+                  <p id="ph-popover-title" class="text-sm font-semibold">Make “<span id="ph-selected" class="font-serif"></span>” a placeholder</p>
+                  <label class="mt-2 block"><span class="sr-only">Placeholder name</span>
+                    <input id="ph-name" class="field-input !mt-0 !py-1.5" type="text" list="common-names" placeholder="Placeholder name, e.g. Name">
+                  </label>
+                  <p id="ph-error" class="mt-1.5 hidden text-xs text-seal-dark"></p>
+                  <div class="mt-3 flex justify-end gap-2">
+                    <button type="button" class="btn btn-line !px-3 !py-1.5 !text-sm" id="ph-cancel">Cancel</button>
+                    <button type="submit" class="btn btn-ink !px-3 !py-1.5 !text-sm">Make placeholder</button>
+                  </div>
+                </form>
+              </div>
+              <datalist id="common-names">
+                <option value="Name"></option><option value="Course"></option><option value="Event"></option><option value="Date"></option>
+                <option value="Issue Date"></option><option value="Start Date"></option><option value="End Date"></option><option value="Certificate No"></option>
+                <option value="Organisation"></option><option value="Department"></option><option value="Grade"></option><option value="Designation"></option>
+              </datalist>
+              <p id="preview-note" class="mt-2 text-xs leading-relaxed text-ink-soft"></p>
+            </div>
+          </div>
+        </section>
+      </li>
+
+      <!-- Step II: data -->
+      <li class="step relative grid grid-cols-[3rem_1fr] gap-x-5 sm:gap-x-8" id="step-data" aria-disabled="true">
+        <div class="numeral relative z-10 flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif text-lg text-ink">II</div>
+        <section class="step-body min-w-0" aria-labelledby="h-data">
+          <h2 id="h-data" class="font-serif text-2xl leading-tight">Fill in the names and details</h2>
+          <p class="mt-2 max-w-[62ch] leading-relaxed text-ink-soft">
+            Download the Excel template. It has one column per placeholder. Add one row per certificate, save it, and upload it here.
+          </p>
+
+          <div class="mt-5 flex flex-wrap items-center gap-3">
+            <button type="button" class="btn btn-ink" id="btn-excel" disabled>
+              <svg class="h-4 w-4" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 2v8m0 0L4.5 6.5M8 10l3.5-3.5M2.5 13.5h11"/></svg>
+              Download Excel template
+            </button>
+            <span class="text-sm text-ink-soft" id="excel-columns"></span>
+          </div>
+
+          <label class="dropzone mt-5" id="drop-data">
+            <input type="file" id="file-data" class="sr-only" disabled accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv">
+            <span class="dz-empty">
+              <span class="block font-semibold text-ink">Choose the filled spreadsheet or drop it here</span>
+              <span class="mt-1 block text-sm text-ink-soft">.xlsx, .xls or .csv</span>
+            </span>
+            <span class="dz-file hidden w-full text-left"></span>
+          </label>
+
+          <div id="data-result" class="mt-5 hidden space-y-4" aria-live="polite"></div>
+        </section>
+      </li>
+
+      <!-- Step III: generate -->
+      <li class="step relative grid grid-cols-[3rem_1fr] gap-x-5 sm:gap-x-8" id="step-generate" aria-disabled="true">
+        <div class="numeral relative z-10 flex h-12 w-12 items-center justify-center rounded-full border-2 border-ink bg-paper font-serif text-lg text-ink">III</div>
+        <section class="step-body min-w-0" aria-labelledby="h-generate">
+          <h2 id="h-generate" class="font-serif text-2xl leading-tight">Generate the certificates</h2>
+
+          <div class="mt-5 grid gap-5 rounded-md border border-rule bg-surface p-5 sm:grid-cols-2">
+            <div>
+              <label for="name-column" class="block text-sm font-semibold">Name each file after</label>
+              <select id="name-column" class="mt-2 w-full rounded-md border border-rule bg-surface px-3 py-2 text-ink focus:border-ink" disabled></select>
+              <p class="mt-1.5 text-xs text-ink-soft">Repeated names get (2), (3), … added.</p>
+            </div>
+            <div id="output-format" class="text-sm">
+              <span class="block font-semibold">Output</span>
+              <p class="mt-2 leading-relaxed text-ink-soft" id="output-format-text">—</p>
+            </div>
+
+            <div id="pdf-options" class="hidden space-y-4 border-t border-rule pt-5 sm:col-span-2">
+              <label class="flex items-start gap-3 text-sm">
+                <input type="checkbox" id="opt-flatten" class="mt-0.5 h-4 w-4 accent-ink" checked>
+                <span><span class="font-semibold">Lock the filled-in text</span><br><span class="text-ink-soft">Turns form fields into plain text so values can’t be edited.</span></span>
+              </label>
+              <label class="flex items-start gap-3 text-sm">
+                <input type="checkbox" id="opt-combined" class="mt-0.5 h-4 w-4 accent-ink" checked>
+                <span><span class="font-semibold">Add one combined PDF for printing</span><br><span class="text-ink-soft">All certificates in a single file, one per page.</span></span>
+              </label>
+            </div>
+          </div>
+
+          <div class="mt-6 flex flex-wrap items-center gap-4">
+            <button type="button" class="btn btn-seal px-6 py-3 text-base" id="btn-generate" disabled>Generate certificates</button>
+            <button type="button" class="btn btn-line hidden" id="btn-download">Download zip again</button>
+          </div>
+
+          <div id="progress" class="mt-6 hidden" aria-live="polite">
+            <div class="flex items-baseline justify-between text-sm">
+              <span id="progress-label" class="font-semibold"></span>
+              <span id="progress-count" class="tabular-nums text-ink-soft"></span>
+            </div>
+            <div class="mt-2 h-2 overflow-hidden rounded-full bg-rule/60" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress-bar">
+              <div class="h-full w-0 rounded-full bg-ink transition-[width] duration-150" id="progress-fill"></div>
+            </div>
+          </div>
+
+          <div id="generate-result" class="mt-6 hidden space-y-4" aria-live="polite"></div>
+        </section>
+      </li>
+    </ol>
+
+    <footer class="mt-20 border-t border-rule pt-6 text-sm leading-relaxed text-ink-soft">
+      Placeholders are matched to spreadsheet columns ignoring capital letters and extra spaces, so <code class="font-serif">{{ student name }}</code> fills from a column called “Student Name”.
+      Values print exactly as Excel shows them.
+    </footer>
+  </main>
+
+  <script src="vendor/jquery.min.js"></script>
+  <script src="vendor/docxtemplater.bundle.js"></script>
+  <script src="vendor/xlsx.full.min.js"></script>
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/pdf-lib.min.js"></script>
+  <script src="vendor/fontkit.umd.min.js"></script>
+  <script src="vendor/FileSaver.min.js"></script>
+  <script src="assets/core.js"></script>
+  <script src="assets/preview.js"></script>
+  <script src="assets/session.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

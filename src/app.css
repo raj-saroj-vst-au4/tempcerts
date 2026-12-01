@@ -1,0 +1,111 @@
+@import "tailwindcss" source(none);
+@source "../public/index.html";
+@source "../public/assets/app.js";
+
+@theme {
+  --color-paper: #edf0ec;
+  --color-surface: #ffffff;
+  --color-ink: #1c2b4a;
+  --color-ink-soft: #4a5874;
+  --color-rule: #c9d0cb;
+  --color-guilloche: #8fa3b8;
+  --color-seal: #9e2b25;
+  --color-seal-dark: #7f211c;
+  --color-ok: #2f6b4f;
+
+  --font-display: "Libre Caslon Display", Georgia, serif;
+  --font-serif: "Libre Caslon Text", Georgia, serif;
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  html { background: var(--color-paper); color: var(--color-ink); }
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  :focus-visible { outline: 2px solid var(--color-seal); outline-offset: 3px; }
+  ::selection { background: #d8e0ea; }
+}
+
+@layer components {
+  /* Dropzone: a dashed "blank form" frame that fills in once a file is chosen */
+  .dropzone {
+    @apply relative flex cursor-pointer flex-col items-center justify-center gap-1 rounded-md border border-dashed border-guilloche bg-surface/70 px-6 py-8 text-center transition-colors;
+  }
+  .dropzone:hover, .dropzone.is-over { @apply border-ink bg-surface; }
+  .dropzone:focus-within { outline: 2px solid var(--color-seal); outline-offset: 3px; }
+  .dropzone.has-file { @apply border-solid border-rule bg-surface py-5; }
+
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-[0.95rem] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45; }
+  .btn-ink { @apply bg-ink text-white hover:bg-[#2a3d63]; }
+  .btn-line { @apply border border-ink/30 bg-surface text-ink hover:border-ink; }
+  .btn-seal { @apply bg-seal text-white hover:bg-seal-dark; }
+
+  .chip { @apply inline-flex items-center rounded-full border border-rule bg-paper px-3 py-1 font-serif text-sm text-ink; }
+
+
+  /* Two-way switch for what the preview shows */
+  .seg { @apply inline-flex rounded-md border border-rule bg-surface p-1; }
+  .seg-btn { @apply rounded px-3 py-1.5 text-sm font-semibold text-ink-soft transition-colors hover:text-ink; }
+  .seg-btn[aria-pressed="true"] { @apply bg-ink text-white hover:text-white; }
+
+  .field-label { @apply block text-sm font-semibold; }
+  .field-input { @apply mt-1.5 w-full rounded-md border border-rule bg-surface px-3 py-2 font-serif text-ink placeholder:font-sans placeholder:text-sm placeholder:text-guilloche focus:border-ink focus:outline-none; }
+
+  .note { @apply rounded-md border-l-4 px-4 py-3 text-sm leading-relaxed; }
+  .note-warn { @apply border-[#b4882a] bg-[#f7f0de] text-[#5a4413]; }
+  .note-error { @apply border-seal bg-[#f6e4e1] text-seal-dark; }
+  .note-ok { @apply border-ok bg-[#e2eee7] text-[#1f4a36]; }
+}
+
+/* Locked steps (unlayered so they win over utility classes) */
+.step[aria-disabled="true"] .step-body { pointer-events: none; opacity: .4; user-select: none; }
+.step[aria-disabled="true"] .numeral { border-color: var(--color-rule); color: var(--color-guilloche); }
+
+/* Preview stage: a desk the certificate pages sit on */
+.preview-stage {
+  position: relative; overflow: hidden; border-radius: 6px; padding: 18px;
+  background: #dfe4e0; border: 1px solid var(--color-rule); min-height: 160px;
+}
+.preview-stage.is-busy::after {
+  content: ""; position: absolute; inset: 0; background: rgb(237 240 236 / .55);
+}
+.preview-stage .sheet { display: block; background: #fff; box-shadow: 0 1px 2px rgb(28 43 74 / .18), 0 6px 18px rgb(28 43 74 / .10); }
+.preview-stage .sheet + .sheet { margin-top: 18px; }
+.preview-stage .page-wrap { position: relative; }
+.preview-stage .page-wrap + .page-wrap { margin-top: 18px; }
+/* Fillable-PDF field outlines on the blank template */
+.preview-stage .field-box {
+  position: absolute; border: 1.5px dashed var(--color-seal); background: rgb(158 43 37 / .06);
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+  font: 600 11px/1.1 var(--font-sans); color: var(--color-seal); white-space: nowrap;
+}
+/* Placeholders highlighted in Word/PowerPoint previews */
+.preview-stage mark.ph { background: #f3dfa6; color: inherit; border-radius: 2px; box-shadow: 0 0 0 1px #d9b75a; }
+/* docx-preview: scale real-size pages down to the stage */
+.preview-stage .scaler { transform-origin: top left; }
+.preview-stage .scaler section.docx { background: #fff; margin: 0 0 18px 0 !important; box-shadow: 0 1px 2px rgb(28 43 74 / .18), 0 6px 18px rgb(28 43 74 / .10); }
+.preview-stage .scaler section.docx:last-child { margin-bottom: 0 !important; }
+/* Template editor */
+.preview-stage.is-editable .page-wrap { cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none; }
+.preview-stage.is-editable .field-box { cursor: move; }
+.preview-stage .field-box.is-selected { border-style: solid; border-color: var(--color-ink); background: rgb(28 43 74 / .10); color: var(--color-ink); z-index: 2; }
+.preview-stage .field-box.is-drawing { border-style: solid; background: rgb(158 43 37 / .12); }
+.preview-stage .field-box .handle {
+  position: absolute; right: -5px; bottom: -5px; width: 10px; height: 10px; border-radius: 2px;
+  background: #fff; border: 1.5px solid currentColor; cursor: nwse-resize; display: none;
+}
+.preview-stage.is-editable .field-box .handle { display: block; }
+.preview-stage.is-text-editable .scaler, .preview-stage.is-text-editable .sheet { cursor: text; }
+.ph-popover {
+  position: absolute; z-index: 20; width: min(22rem, calc(100% - 16px));
+  border: 1px solid var(--color-rule); border-radius: 6px; background: #fff; padding: 12px 14px;
+  box-shadow: 0 2px 4px rgb(28 43 74 / .12), 0 12px 32px rgb(28 43 74 / .16);
+}
+.preview-stage .preview-error { padding: 28px 8px; text-align: center; font-size: .9rem; color: var(--color-seal-dark); }
+
+/* Rosette draws itself once on load */
+.rosette path { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 2.4s cubic-bezier(.6,.1,.3,1) forwards; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rosette path { animation: none; stroke-dashoffset: 0; }
+  * { transition: none !important; }
+}

@@ -1,0 +1,34 @@
+{
+  "name": "certify",
+  "version": "1.0.0",
+  "description": "Bulk certificate generator \u2014 static site (Netlify)",
+  "scripts": {
+    "vendor": "cp node_modules/jquery/dist/jquery.min.js node_modules/xlsx/dist/xlsx.full.min.js node_modules/jszip/dist/jszip.min.js node_modules/file-saver/dist/FileSaver.min.js node_modules/pdf-lib/dist/pdf-lib.min.js node_modules/@pdf-lib/fontkit/dist/fontkit.umd.min.js node_modules/docx-preview/dist/docx-preview.min.js public/vendor/ && esbuild src/docx-entry.js --bundle --minify --format=iife --target=es2018 --outfile=public/vendor/docxtemplater.bundle.js && esbuild src/pptx-entry.js --bundle --minify --format=iife --platform=browser --target=es2018 --outfile=public/vendor/pptx-preview.bundle.js && mkdir -p public/vendor/pdfjs && cp node_modules/pdfjs-dist/build/pdf.min.mjs node_modules/pdfjs-dist/build/pdf.worker.min.mjs public/vendor/pdfjs/",
+    "css": "tailwindcss -i src/app.css -o public/assets/app.css --minify",
+    "css:watch": "tailwindcss -i src/app.css -o public/assets/app.css --watch",
+    "samples": "node scripts/make-samples.js",
+    "build": "npm run vendor && npm run css && npm run samples",
+    "serve": "npx --yes serve public -l 3140",
+    "test": "node scripts/test-core.js"
+  },
+  "devDependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "docx": "^9.16.2",
+    "docx-preview": "^0.4.1",
+    "docxtemplater": "^3.71.1",
+    "esbuild": "^0.28.2",
+    "file-saver": "^2.0.5",
+    "jquery": "^4.1.0",
+    "jszip": "^3.10.2",
+    "lodash": "^4.18.1",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
+    "pizzip": "^3.3.0",
+    "pptx-preview": "^1.0.7",
+    "pptxgenjs": "^4.0.1",
+    "tailwindcss": "^4.3.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
+  },
+  "private": true
+}

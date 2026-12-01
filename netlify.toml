@@ -1,0 +1,17 @@
+# Static site: everything runs in the browser. public/ is committed pre-built,
+# so no build step is needed on Netlify. (Run `npm run build` locally after changes.)
+[build]
+  publish = "public"
+  command = ""
+
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=604800"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
